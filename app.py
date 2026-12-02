@@ -1,17 +1,14 @@
 import streamlit as st
 import random
 import tempfile
-from teachable_machine import TeachableMachine
+     
 
 st.set_page_config(page_title="AI Rock Paper Scissors", page_icon="🎮")
 
 @st.cache_resource
 def load_model():
-    return TeachableMachine(
-        model_path="keras_model[1].h5",
-        labels_file_path="labels[1].txt"
-    )
-
+    from tensorflow.keras.models import load_model
+    return load_model("keras_model[1].h5", compile=False)
 model = load_model()
 
 st.title("🪨 ROCK • 📄 PAPER • ✂️ SCISSORS")
@@ -26,19 +23,28 @@ if st.button("🎮 PLAY NOW"):
         with tempfile.NamedTemporaryFile(suffix=".jpg") as f:
             f.write(photo.getvalue())
             f.flush()
-            result = model.classify_image(f.name)
+            from PIL import Image
+import numpy as np
+
+image = Image.open(f.name).convert("RGB").resize((224, 224))
+image_array = np.asarray(image, dtype=np.float32)
+image_array = np.expand_dims(image_array, axis=0)
+
+prediction = model.predict(image_array, verbose=0)
+class_index = int(np.argmax(prediction[0]))
+
+labels = open("labels[1].txt").readlines()
+user = labels[class_index].strip().split(" ", 1)[-1]
+user = user.strip().capitalize()
 
         class_name = result["class_name"]
+moves = {
+    gestures = ["Rock 🪨", "Paper 📄", "Scissors ✂️"]
 
-        if "Class 1" in class_name:
-            user = "Rock 🪨"
-        elif "Class 2" in class_name:
-            user = "Paper 📄"
-        elif "Class 3" in class_name:
-            user = "Scissors ✂️"
-        else:
-            user = "Unknown"
-
+if 0 <= class_index < len(gestures):
+    user = gestures[class_index]
+else:
+    user = "Unknown"
         if user == "Unknown":
             st.warning("Gesture not recognised. Try again!")
         else:
