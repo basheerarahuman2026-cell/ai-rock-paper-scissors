@@ -38,7 +38,12 @@ user = labels[class_index].strip().split(" ", 1)[-1]
 user = user.strip().capitalize()
 
       
-moves = {
+gestures = ["Rock 🪨", "Paper 📄", "Scissors ✂️"]
+
+if 0 <= class_index < len(gestures):
+    user = gestures[class_index]
+else:
+    user = "Unknown"
     gestures = ["Rock 🪨", "Paper 📄", "Scissors ✂️"]
 
 if 0 <= class_index < len(gestures):
