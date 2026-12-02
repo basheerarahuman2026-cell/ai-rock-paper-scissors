@@ -49,7 +49,7 @@ else:
 if 0 <= class_index < len(gestures):
     user = gestures[class_index]
 else:
-    user = "Unknown"
+    user = "Unknown" 
         if user == "Unknown":
             st.warning("Gesture not recognised. Try again!")
         else:
