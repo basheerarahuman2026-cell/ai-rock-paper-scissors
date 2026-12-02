@@ -1,18 +1,30 @@
+
 import streamlit as st
 import random
-import tempfile
-     
+import numpy as np
+from PIL import Image
+from tensorflow.keras.models import load_model
 
-st.set_page_config(page_title="AI Rock Paper Scissors", page_icon="🎮")
+st.set_page_config(
+    page_title="AI Rock Paper Scissors",
+    page_icon="🎮"
+)
 
 @st.cache_resource
-def load_model():
-    from tensorflow.keras.models import load_model
+def get_model():
     return load_model("keras_model[1].h5", compile=False)
-model = load_model()
+
+model = get_model()
 
 st.title("🪨 ROCK • 📄 PAPER • ✂️ SCISSORS")
 st.subheader("🤖 Challenge the AI!")
+st.write("Show your hand to the camera and play!")
+
+if "you_score" not in st.session_state:
+    st.session_state.you_score = 0
+
+if "computer_score" not in st.session_state:
+    st.session_state.computer_score = 0
 
 photo = st.camera_input("📸 Show your hand")
 
@@ -20,58 +32,53 @@ if st.button("🎮 PLAY NOW"):
     if photo is None:
         st.warning("Please take a picture first!")
     else:
-        with tempfile.NamedTemporaryFile(suffix=".jpg") as f:
-            f.write(photo.getvalue())
-            f.flush()
-            from PIL import Image
-import numpy as np
+        image = Image.open(photo).convert("RGB")
 
-image = Image.open(f.name).convert("RGB").resize((224, 224))
-image_array = np.asarray(image, dtype=np.float32)
-image_array = np.expand_dims(image_array, axis=0)
+        height = model.input_shape[1]
+        width = model.input_shape[2]
 
-prediction = model.predict(image_array, verbose=0)
-class_index = int(np.argmax(prediction[0]))
+        image = image.resize((width, height))
+        image_array = np.asarray(image, dtype=np.float32)
+        image_array = (image_array / 127.5) - 1
+        image_array = np.expand_dims(image_array, axis=0)
 
-labels = open("labels[1].txt").readlines()
-user = labels[class_index].strip().split(" ", 1)[-1]
-user = user.strip().capitalize()
+        prediction = model.predict(image_array, verbose=0)
+        class_index = int(np.argmax(prediction[0]))
 
-      
-gestures = ["Rock 🪨", "Paper 📄", "Scissors ✂️"]
+        gestures = [
+            "Rock 🪨",
+            "Paper 📄",
+            "Scissors ✂️"
+        ]
 
-if 0 <= class_index < len(gestures):
-    user = gestures[class_index]
-else:
-    user = "Unknown"
-    gestures = ["Rock 🪨", "Paper 📄", "Scissors ✂️"]
+        user = gestures[class_index]
+        computer = random.choice(gestures)
 
-if 0 <= class_index < len(gestures):
-    user = gestures[class_index]
-else:
-    user = "Unknown" 
-        if user == "Unknown":
-            st.warning("Gesture not recognised. Try again!")
+        st.write("### Your move:", user)
+        st.write("### Computer chose:", computer)
+
+        if user == computer:
+            st.info("🤝 IT'S A DRAW!")
+
+        elif (
+            (user == "Rock 🪨" and computer == "Scissors ✂️")
+            or (user == "Paper 📄" and computer == "Rock 🪨")
+            or (user == "Scissors ✂️" and computer == "Paper 📄")
+        ):
+            st.success("🎉 YOU WIN!")
+            st.session_state.you_score += 1
+
         else:
-            computer = random.choice([
-                "Rock 🪨", "Paper 📄", "Scissors ✂️"
-            ])
-            st.warning("Gesture not recognised. Try again!")
-        else:
-            computer = random.choice([
-                "Rock 🪨", "Paper 📄", "Scissors ✂️"
-            ])
+            st.error("🤖 COMPUTER WINS!")
+            st.session_state.computer_score += 1
 
-            st.write("### Your move:", user)
-            st.write("### Computer chose:", computer)
+st.write("---")
+st.subheader("🏆 SCORE")
+st.write("You:", st.session_state.you_score)
+st.write("Computer:", st.session_state.computer_score)
 
-            if user == computer:
-                st.info("🤝 IT'S A DRAW!")
-            elif (
-                (user == "Rock 🪨" and computer == "Scissors ✂️") or
-                (user == "Paper 📄" and computer == "Rock 🪨") or
-                (user == "Scissors ✂️" and computer == "Paper 📄")
-            ):
-                st.success("🎉 YOU WIN!")
-            else:
-                st.error("🤖 COMPUTER WINS!")
+if st.button("🔄 RESET SCORE"):
+    st.session_state.you_score = 0
+    st.session_state.computer_score = 0
+    st.rerun()
+
