@@ -37,7 +37,7 @@ labels = open("labels[1].txt").readlines()
 user = labels[class_index].strip().split(" ", 1)[-1]
 user = user.strip().capitalize()
 
-        class_name = result["class_name"]
+      
 moves = {
     gestures = ["Rock 🪨", "Paper 📄", "Scissors ✂️"]
 
@@ -46,6 +46,11 @@ if 0 <= class_index < len(gestures):
 else:
     user = "Unknown"
         if user == "Unknown":
+            st.warning("Gesture not recognised. Try again!")
+        else:
+            computer = random.choice([
+                "Rock 🪨", "Paper 📄", "Scissors ✂️"
+            ])
             st.warning("Gesture not recognised. Try again!")
         else:
             computer = random.choice([
